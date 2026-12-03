@@ -51,7 +51,7 @@ jobs:
         uses: ./.github/actions/use-maven
       - uses: actions/setup-java@v6
         with:
-          java-version: 25.0.5+8
+          java-version: 25
           distribution: temurin
       # The Maven repository of the newest run on main. 'cache: maven' of setup-java keys on
       # the POMs alone, and GitHub never writes a key again once it exists. So whatever the
