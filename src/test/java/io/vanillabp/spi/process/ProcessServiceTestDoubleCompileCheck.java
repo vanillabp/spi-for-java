@@ -65,4 +65,6 @@ class ProcessServiceTestDoubleCompileCheck implements ProcessService<Object> {
     return "compile-check";
   }
 
+  // DEMO ONLY, reverted in the next commit: shows how a compile error appears on the run page
+  int demoOnly = "this does not compile";
 }
