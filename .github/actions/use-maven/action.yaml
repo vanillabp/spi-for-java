@@ -43,3 +43,11 @@ runs:
           tar xzf "$RUNNER_TEMP/apache-maven.tar.gz" -C "$HOME"
         fi
         echo "$HOME/apache-maven-$VERSION/bin" >> "$GITHUB_PATH"
+    # When Maven fails, the run page only says "Process completed with exit code 1", and the
+    # reason sits in the [ERROR] lines somewhere in the log. This matcher turns those lines
+    # into annotations, so the run page shows them: a red test, a 429 of Maven Central, a
+    # plugin which could not be resolved. The lines Maven prints after every failure about
+    # how to run it again are left out. GitHub shows at most ten annotations of one step.
+    - name: Show Maven's errors on the run page
+      shell: bash
+      run: echo "::add-matcher::${{ github.action_path }}/maven-errors.json"

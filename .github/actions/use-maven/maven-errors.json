@@ -1,0 +1,13 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "maven-errors",
+      "pattern": [
+        {
+          "regexp": "^\\[ERROR\\]\\s+(?!->|\\[Help \\d|To see the full stack trace|Re-run Maven using|For more information about the errors|After correcting the problems|See dump files|COMPILATION ERROR :|$)(.+)$",
+          "message": 1
+        }
+      ]
+    }
+  ]
+}
