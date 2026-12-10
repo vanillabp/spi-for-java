@@ -16,11 +16,29 @@ env:
   # script cannot break the release of an older branch. A new version of the script comes
   # with a pull request which moves this commit.
   RELEASE_VERSIONS_SH: "https://raw.githubusercontent.com/vanillabp/maven-release-parent/e6c840c50e2ed95412710828df00fa194924edf6/.github/scripts/release-versions.sh"
+  # The inputs reach the scripts below as environment variables only. GitHub puts an
+  # expression into a script before the shell reads it, so an input with shell syntax in it
+  # would run as code.
+  VERSION: "${{ inputs.release_version }}"
+  TRAIN: "${{ inputs.train }}"
 jobs:
   release:
     runs-on: ubuntu-latest
 
     steps:
+      # Before everything else, because the inputs become the names of a branch, a tag and an
+      # artifact. The version has to be three numbers: the next snapshot is calculated from it.
+      - name: Check the inputs
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::The version to release has to be three numbers with dots between them, for example 1.2.3."
+            exit 1
+          fi
+          if [ -n "$TRAIN" ] && ! [[ "$TRAIN" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::The name of the release train may have letters, digits, dots, underscores and hyphens only, for example P2.0.1_BC1.0.0."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
@@ -35,10 +53,12 @@ jobs:
         uses: ./.github/actions/use-maven
 
       - name: Extract last released version
+        env:
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         run: |
           apiUrl="https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest"
           lastReleasedVersionApiResult=$(curl -s \
-            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             "${apiUrl}")
           lastReleasedVersion=$(echo "${lastReleasedVersionApiResult}" \
@@ -81,19 +101,17 @@ jobs:
 
       - name: Create release branch
         run: |
-          git checkout -b release/${{ github.event.inputs.release_version }} origin/main
+          git checkout -b "release/$VERSION" origin/main
 
       - name: Set Maven release version
         run: |
-          mvn --batch-mode versions:set -DnewVersion=${{ github.event.inputs.release_version }}
+          mvn --batch-mode versions:set -DnewVersion="$VERSION"
           find . -name pom.xml.versionsBackup -delete
 
       # A version on Maven Central never changes. Below that line nobody can use this version
       # yet, so the steps at the end may move its tag and reuse its branch and pull request
       # when a release of the same version runs again.
       - name: Refuse a version which Maven Central has already
-        env:
-          VERSION: "${{ inputs.release_version }}"
         run: |
           curl -fsSL -o "$RUNNER_TEMP/release-versions.sh" "$RELEASE_VERSIONS_SH"
           bash "$RUNNER_TEMP/release-versions.sh" unpublished "$VERSION"
@@ -106,7 +124,6 @@ jobs:
       - name: Read the bundles of the release train
         if: inputs.train != ''
         env:
-          TRAIN: "${{ inputs.train }}"
           LINE: "main"
           # reads the Actions artifacts of the other repositories, which GITHUB_TOKEN cannot
           GH_TOKEN: "${{ secrets.VANILLABP_USER_TOKEN }}"
@@ -119,8 +136,6 @@ jobs:
       # a dependency added later gets its released version the way it does in every other
       # repository, from the bundles of the train or from Maven Central.
       - name: Use the released versions of VanillaBP
-        env:
-          TRAIN: "${{ inputs.train }}"
         run: bash "$RUNNER_TEMP/release-versions.sh" raise "$TRAIN"
       # 'raise' changes io.vanillabp* only. Any other SNAPSHOT stops the release here, also one
       # of a library from outside VanillaBP. It has to be on Maven Central first, and main has
@@ -144,9 +159,7 @@ jobs:
       - name: Pack the bundle for the release train
         if: inputs.train != ''
         env:
-          TRAIN: "${{ inputs.train }}"
           LINE: "main"
-          VERSION: "${{ inputs.release_version }}"
         run: bash "$RUNNER_TEMP/release-train.sh" pack "$TRAIN" "$LINE" "$VERSION"
 
       - name: Keep the bundle for the release train
@@ -166,7 +179,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add -A
-          { echo "Prepare release v${{ inputs.release_version }}"; if [ -s "$RUNNER_TEMP/raised-versions.txt" ]; then echo; cat "$RUNNER_TEMP/raised-versions.txt"; fi; } \
+          { echo "Prepare release v$VERSION"; if [ -s "$RUNNER_TEMP/raised-versions.txt" ]; then echo; cat "$RUNNER_TEMP/raised-versions.txt"; fi; } \
             | git commit -F -
 
       - name: Create Git tag
@@ -178,15 +191,12 @@ jobs:
             git tag -f -a "$VERSION" -m "Release $VERSION"
             git push --force origin "refs/tags/$VERSION"
           else
-            git tag -a "${{ github.event.inputs.release_version }}" -m "Release ${{ github.event.inputs.release_version }}"
+            git tag -a "$VERSION" -m "Release $VERSION"
             git push origin --tags
           fi
-        env:
-          TRAIN: "${{ inputs.train }}"
-          VERSION: "${{ github.event.inputs.release_version }}"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.event.inputs.release_version }}
           name: v${{ github.event.inputs.release_version }}
@@ -198,43 +208,37 @@ jobs:
 
       - name: Calculate next snapshot version
         run: |
-          RELEASE_VERSION=${{ github.event.inputs.release_version }}
-          IFS='.' read -r major minor patch <<< "$RELEASE_VERSION"
+          IFS='.' read -r major minor patch <<< "$VERSION"
           NEXT_PATCH=$((patch + 1))
-          echo "NEXT_SNAPSHOT=$major.$minor.${NEXT_PATCH}-SNAPSHOT" >> $GITHUB_ENV
+          echo "NEXT_SNAPSHOT=$major.$minor.${NEXT_PATCH}-SNAPSHOT" >> "$GITHUB_ENV"
 
       - name: Set next snapshot version
         run: |
-          mvn --batch-mode versions:set -DnewVersion=${{ env.NEXT_SNAPSHOT }}
+          mvn --batch-mode versions:set -DnewVersion="$NEXT_SNAPSHOT"
           find . -name pom.xml.versionsBackup -delete
           mvn --batch-mode -DskipTests -DskipITs package
 
       - name: Commit next snapshot version
         run: |  
           git add -A
-          git commit -m "Set next version ${{ env.NEXT_SNAPSHOT }}"
+          git commit -m "Set next version $NEXT_SNAPSHOT"
           if git ls-remote --exit-code --heads origin "release/$VERSION" > /dev/null; then
             echo "::warning::Branch release/$VERSION exists already. This release replaces it with this build."
             git push --force origin "HEAD:release/$VERSION"
           else
-            git push origin HEAD:release/${{ github.event.inputs.release_version }}
+            git push origin "HEAD:release/$VERSION"
           fi
-        env:
-          TRAIN: "${{ inputs.train }}"
-          VERSION: "${{ github.event.inputs.release_version }}"
 
       - name: Create PR to merge release branch into main
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         run: |
-          gh auth login --with-token <<< "${{ secrets.GITHUB_TOKEN }}"
           if [ -n "$(gh pr list --head "release/$VERSION" --state open --json number --jq '.[].number')" ]; then
             echo "::warning::The pull request of release/$VERSION is open already. This release reuses it."
             exit 0
           fi
           gh pr create \
-            --title "Merge release/${{ github.event.inputs.release_version }} into main" \
+            --title "Merge release/$VERSION into main" \
             --body "Automated PR to merge release branch." \
             --base main \
-            --head release/${{ github.event.inputs.release_version }}
-        env:
-          TRAIN: "${{ inputs.train }}"
-          VERSION: "${{ github.event.inputs.release_version }}"
+            --head "release/$VERSION"
