@@ -12,10 +12,9 @@ on:
         default: ""
 
 env:
-  # release-versions.sh of maven-release-parent at a fixed commit, so a later change of the
-  # script cannot break the release of an older branch. A new version of the script comes
-  # with a pull request which moves this commit.
-  RELEASE_VERSIONS_SH: "https://raw.githubusercontent.com/vanillabp/maven-release-parent/800f128a335fe1a2f786bb22adbf51ad2d629c51/.github/scripts/release-versions.sh"
+  # release-versions.sh from main of maven-release-parent, so a fix of the script reaches every
+  # repository at once.
+  RELEASE_VERSIONS_SH: "https://raw.githubusercontent.com/vanillabp/maven-release-parent/main/.github/scripts/release-versions.sh"
   # The inputs reach the scripts below as environment variables only. GitHub puts an
   # expression into a script before the shell reads it, so an input with shell syntax in it
   # would run as code.
