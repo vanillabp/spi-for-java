@@ -17,7 +17,11 @@ name: Build and publish snapshots
 # 'true'. The vanillabp organization sets it for all its repositories. A fork does not have
 # it, so a push to the main branch of a fork builds and tests like a pull request and
 # publishes nothing.
+#
+# Started by hand, it builds and tests any branch and publishes nothing. A release of a hotfix
+# branch needs such a run, because it runs no tests itself.
 "on":
+  workflow_dispatch:
   pull_request:
   push:
     branches:
@@ -29,7 +33,9 @@ permissions:
 concurrency:
   # two pushes to main must not publish at the same time, and the later one has to finish
   # rather than be cancelled: it carries the newer artifacts
-  group: publish-${{ github.ref }}
+  # a run started by hand publishes nothing and has its own group, so it can never take the
+  # place of a push which waits
+  group: publish-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-by-hand' || '' }}
   cancel-in-progress: false
 jobs:
   publish:
@@ -74,7 +80,7 @@ jobs:
       # skipped their second run, the compiler did not, and every javac warning was
       # reported twice - once per compilation.
       - name: Build and test
-        if: "${{ github.event_name == 'pull_request' || vars.VANILLABP_PUBLISH != 'true' }}"
+        if: "${{ github.event_name != 'push' || vars.VANILLABP_PUBLISH != 'true' }}"
         run: mvn --batch-mode -s .github/maven/settings.xml install
         env:
           CI: false
