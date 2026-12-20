@@ -106,6 +106,10 @@ jobs:
             maven-
       # the cache above can hold old snapshots of our own, so they go and Maven fetches the newest
       - uses: vanillabp/maven-release-parent/.github/actions/forget-cached-snapshots@main
+      # every file of the local repository newer than this mark was fetched by this job
+      - uses: vanillabp/maven-release-parent/.github/actions/count-fetched-artifacts@main
+        with:
+          step: mark
 
       # The commit this release was started on, which is the one the first step asked about
       - name: Create release branch
@@ -249,3 +253,9 @@ jobs:
             --body "Automated PR to merge release branch." \
             --base "$GITHUB_REF_NAME" \
             --head "release/$VERSION"
+      # also after a failed build: a 429 of Maven Central is the case to measure
+      - name: Count what Maven fetched past the cache
+        if: always()
+        uses: vanillabp/maven-release-parent/.github/actions/count-fetched-artifacts@main
+        with:
+          step: report
