@@ -20,9 +20,18 @@ env:
   # would run as code.
   VERSION: "${{ inputs.release_version }}"
   TRAIN: "${{ inputs.train }}"
+# Nothing by default. The job below names what it needs.
+permissions: {}
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      # pushes the release commit, the tag and the release branch, and drafts the GitHub release
+      contents: write
+      # opens the pull request which merges the release branch
+      pull-requests: write
+      # reads the runs of this commit to refuse one which has not passed all tests
+      actions: read
 
     steps:
       # Before everything else, because the inputs become the names of a branch, a tag and an

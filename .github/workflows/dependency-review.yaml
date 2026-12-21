@@ -1,0 +1,21 @@
+name: Dependency review
+# Compares the dependencies of a pull request with those of its base branch, using the
+# dependency graph of GitHub. A pull request which brings in a dependency with a known
+# vulnerability of severity high or critical fails here. An alert which is already open on the
+# base branch does not fail it, so the check judges what the pull request changes.
+#
+# The action reads the dependency graph with the token of the run. It needs no personal token,
+# and it reads nothing but the contents of the repository.
+"on":
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The pull request brings no dependency with a high or critical vulnerability
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
