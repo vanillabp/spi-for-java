@@ -8,21 +8,22 @@ This page says what the SPI is and why it exists. How to use it is in the [wiki 
 
 Every example in the wiki is taken from one of the [VanillaBP blueprints](https://github.com/vanillabp-blueprints), which compile it and run it in their tests. The [VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki) says how you set the SPI up in an application: workflow modules, aggregate persistence, configuration, and the platform you run on (Spring Boot, Quarkus). It also links to the wiki of each BPMS adapter.
 
-## Content
-
-1. [How it looks like](#how-it-looks-like)
-2. [Documentation](#documentation)
-3. [About the SPI](#about-the-spi)
-   1. [Prerequisites](#prerequisites)
-   2. [Motivation](#motivation)
-   3. [Goals](#goals)
-   4. [Available Adapters](#available-adapters)
-   5. [Concept](#concept)
-4. [Where the promises on this page are held](#where-the-promises-on-this-page-are-held)
-5. [Decision log](#decision-log)
-6. [Contributing](#contributing)
-7. [Noteworthy & Contributors](#noteworthy--contributors)
-8. [License](#license)
+1. [How it looks like](#how-it-looks-like)<br>
+   A part of a workflow, to show how business code uses the SPI.
+2. [Documentation](#documentation)<br>
+   The pages of the wiki, one per topic.
+3. [About the SPI](#about-the-spi)<br>
+   What you should know, why the SPI exists, its goals and the adapters.
+4. [Where the promises on this page are held](#where-the-promises-on-this-page-are-held)<br>
+   Where the tests live which prove what this page says.
+5. [Decision log](#decision-log)<br>
+   The decisions the code may cite, and how they are numbered.
+6. [Contributing](#contributing)<br>
+   Where to start before you change something.
+7. [Noteworthy & Contributors](#noteworthy--contributors)<br>
+   Who made VanillaBP and who inspired it.
+8. [License](#license)<br>
+   Apache License 2.0.
 
 ## How it looks like
 
