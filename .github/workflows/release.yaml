@@ -166,6 +166,10 @@ jobs:
       # to name its released version.
       - name: No SNAPSHOT is left
         run: bash "$RUNNER_TEMP/release-versions.sh" no-snapshots
+      # The opposite mistake: a release of another VanillaBP repository which main names although
+      # that repository has changed since. An error in a release train, a list in a single release
+      - name: No older release of a repository whose main has changed
+        run: bash "$RUNNER_TEMP/release-versions.sh" stale-releases "$TRAIN"
       - name: Build & deploy to Maven Central
         run: |
           mvn --batch-mode -DskipTests -DskipITs \

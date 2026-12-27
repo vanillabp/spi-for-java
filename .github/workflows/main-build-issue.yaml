@@ -1,0 +1,17 @@
+name: Main build issue
+# Gives a red build of main a GitHub issue. The rules stand in the shared workflow, which every
+# repository calls. 'workflow_run' finds a workflow by its name, not by its file.
+"on":
+  workflow_run:
+    workflows: ["Build and publish snapshots"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  issue:
+    permissions:
+      contents: read
+      # the jobs and the logs of the run which triggered this one
+      actions: read
+      issues: write
+    uses: vanillabp/maven-release-parent/.github/workflows/main-build-issue.yaml@main
